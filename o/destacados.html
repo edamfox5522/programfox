@@ -27,13 +27,19 @@
   @keyframes sale { to { opacity: 0; transform: translateY(30px) scale(.85); } }
 
   .gift { --a1: #d23456; --a2: #9c1438; --b: #ff7f9b; --glow: rgba(255, 60, 110, .5); }
-  .level { --a1: #f0b23a; --a2: #b87812; --b: #ffe08a; --glow: rgba(255, 190, 60, .55); padding-left: 20px; }
+  /* Subida de nivel: café dorado plano (#87581C) con un brillo fino arriba, como el cartel de TikTok */
+  .pill.level { height: 70px; gap: 12px; padding: 0 20px 0 24px; border: 2px solid rgba(255, 214, 150, .28);
+    background: linear-gradient(180deg, #8f5e20 0%, #87581c 55%, #7f521a 100%); box-shadow: inset 0 -2px 0 rgba(255,232,195,.45), 0 6px 16px rgba(0,0,0,.35); }
+  .pill.level::before { inset: 1px 9% auto 9%; height: 3px; border-radius: 3px; box-shadow: none;
+    background: linear-gradient(90deg, rgba(255,240,215,0), rgba(255,244,225,.95) 50%, rgba(255,240,215,0)); }
+  .pill.level::after { background: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.18) 50%, transparent 60%); }
+  .level .txt { color: #fff; font-size: 34px; font-weight: 800; letter-spacing: .2px; text-shadow: 0 2px 2px rgba(50,25,0,.55); }
+  .flecha { width: 30px; height: 36px; flex: none; position: relative; z-index: 1; filter: drop-shadow(0 2px 0 rgba(70,35,0,.55)); animation: sube 1s ease-in-out infinite; }
 
   .av { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; border: 3px solid rgba(255,255,255,.85); background: #3a3a48; }
   .av.none { display: grid; place-items: center; font-size: 34px; }
   .txt { font-weight: 900; font-size: 36px; letter-spacing: .3px; position: relative; z-index: 1;
     text-shadow: -2px -2px 0 rgba(60,0,10,.7), 2px -2px 0 rgba(60,0,10,.7), -2px 2px 0 rgba(60,0,10,.7), 2px 2px 0 rgba(60,0,10,.7), 0 4px 8px rgba(0,0,0,.4); }
-  .level .txt { text-shadow: -2px -2px 0 rgba(90,50,0,.7), 2px -2px 0 rgba(90,50,0,.7), -2px 2px 0 rgba(90,50,0,.7), 2px 2px 0 rgba(90,50,0,.7), 0 4px 8px rgba(0,0,0,.35); }
   .txt b { color: #fff; }
   .gimg { width: 66px; height: 66px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.45)); animation: bota 1.2s ease-in-out infinite; }
   .gimg.emoji { font-size: 50px; display: grid; place-items: center; }
@@ -41,9 +47,9 @@
   .x { font-size: 30px; color: #ffe27a; }
   .up { font-size: 40px; flex: none; animation: sube 1s ease-in-out infinite; }
   @keyframes sube { 50% { transform: translateY(-6px); } }
-  .badge { position: relative; width: 70px; height: 60px; flex: none; display: grid; place-items: center; animation: bota 1.4s ease-in-out infinite; }
-  .badge svg { position: absolute; inset: 0; }
-  .badge span { position: relative; font-weight: 900; font-size: 20px; color: #fff; text-shadow: 0 2px 0 #7a0f55; margin-top: -2px; }
+  /* insignia ORIGINAL del Club de Fans de TikTok (ícono + nivel sobre su color) */
+  .fanico { position: relative; z-index: 1; flex: none; height: 58px; width: auto; max-width: 110px; object-fit: contain; margin-left: 2px;
+    filter: drop-shadow(0 3px 3px rgba(0,0,0,.4)); animation: bota 1.4s ease-in-out infinite; }
 </style>
 </head>
 <body>
@@ -71,8 +77,33 @@
   const cola = [];
   let ocupado = false;
 
-  const corazon = (n) => `<div class="badge"><svg viewBox="0 0 70 60"><defs><linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9ad5"/><stop offset="1" stop-color="#d2308a"/></linearGradient></defs>
-    <path d="M35 56 C10 40 3 28 3 18 A14 14 0 0 1 35 12 A14 14 0 0 1 67 18 C67 28 60 40 35 56 Z" fill="url(#h)" stroke="#fff" stroke-width="3"/></svg><span>${esc(n)}</span></div>`;
+  // insignias ORIGINALES de TikTok que ProgramFox ya vio en tus LIVEs (por nivel)
+  let INSIGNIAS = {};
+  function insigniaDeNivel(n) {
+    if (INSIGNIAS[n]) return INSIGNIAS[n];
+    const rango = (x) => Math.floor(Number(x) / 10);
+    let mejor = null; for (const k of Object.keys(INSIGNIAS)) if (rango(k) === rango(n) && (mejor === null || Math.abs(k - n) < Math.abs(mejor - n))) mejor = k;
+    return mejor !== null ? INSIGNIAS[mejor] : null;
+  }
+  // ---- insignia original de TikTok (lo que manda TikTok en el LIVE: ícono, color de fondo y de borde) ----
+  const colorOk = (c) => (/^(#[0-9a-f]{6}|rgba\(\d{1,3},\d{1,3},\d{1,3},(0|1|1\.0+|0?\.\d+)\))$/i.test(String(c || '')) ? String(c) : '');
+  const urlOk = (u) => (/^https:\/\/[^\s"'<>()]+$/i.test(String(u || '')) ? String(u) : '');
+  function rgbDe(c) {
+    let m = /^#([0-9a-f]{6})$/i.exec(c); if (m) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+    m = /^rgba\((\d+),(\d+),(\d+)/i.exec(c); return m ? [+m[1], +m[2], +m[3]] : null;
+  }
+  const mezcla = (rgb, k) => `rgb(${rgb.map(v => Math.max(0, Math.min(255, Math.round(k >= 1 ? v + (255 - v) * (k - 1) : v * k)))).join(',')})`;
+  function insigniaTikTok(n, ins) {
+    const icono = ins && urlOk(ins.icono); if (!icono) return '';
+    return `<img class="fanico" src="${esc(icono)}" referrerpolicy="no-referrer" alt="" onerror="this.remove()">`;
+  }
+  // flecha blanca de "subió de nivel"
+  const FLECHA = `<svg class="flecha" viewBox="0 0 34 40"><path d="M17 2 L32 19 H23 V30 H11 V19 H2 Z" fill="#fff"/><rect x="11" y="33" width="12" height="5" rx="1.5" fill="#fff"/></svg>`;
+  /** el cartel toma el color de la insignia de TikTok */
+  function colorCartel(ins) {
+    const rgb = ins && rgbDe(colorOk(ins.color)); if (!rgb) return '';
+    return ` style="--a1:${mezcla(rgb, 1)};--a2:${mezcla(rgb, .62)};--b:${mezcla(rgb, 1.45)};--glow:rgba(${rgb.join(',')},.55)"`;
+  }
   const avatar = (u) => u && u.avatar
     ? `<img class="av" src="${esc(u.avatar)}" referrerpolicy="no-referrer" alt="" onerror="this.outerHTML='<div class=&quot;av none&quot;>👤</div>'">`
     : `<div class="av none">👤</div>`;
@@ -80,7 +111,9 @@
 
   function html(it) {
     if (it.kind === 'level') {
-      return `<div class="pill level"><span class="up">⬆️</span><span class="txt"><b>${nombre(it.user)}</b> alcanzó el nivel de miembro ${esc(it.level)}</span>${corazon(it.level)}</div>`;
+      // SOLO la insignia original de TikTok (la que llegó en el LIVE o la guardada de ese nivel). Nada inventado.
+      const ins = it.insignia || insigniaDeNivel(it.level), orig = insigniaTikTok(it.level, ins);
+      return `<div class="pill level">${FLECHA}<span class="txt"><b>${nombre(it.user)}</b> alcanzó el nivel de miembro ${esc(it.level)}</span>${orig}</div>`;
     }
     const g = it.gift || {};
     const img = g.image
@@ -129,12 +162,16 @@
     if (ocupado || !DEMO) return;
     const toca = MODO === 'level' || (MODO === 'combo' && demoN++ % 2 === 1);
     const g = muestras[0] || { name: 'Rose', image: '' };
-    agregar(toca ? { kind: 'level', level: 50, user: { nickname: 'Usuario' } } : { kind: 'gift', user: { nickname: 'Usuario' }, gift: { name: g.name, image: g.image, count: 1 } });
+    // vista previa: el nivel más alto que ya vio en tus LIVEs (con su insignia original de TikTok)
+    const niveles = Object.keys(INSIGNIAS).map(Number).filter(n => n > 0).sort((a, b) => b - a);
+    const nv = niveles[0] || 50;
+    agregar(toca ? { kind: 'level', level: nv, user: { nickname: 'Usuario' }, insignia: INSIGNIAS[nv] || null } : { kind: 'gift', user: { nickname: 'Usuario' }, gift: { name: g.name, image: g.image, count: 1 } });
   }
 
   pfConnect((m) => {
     if (m.type === 'gift-stats' && m.stats) {
       if (m.stats.cfg) CFG = m.stats.cfg;
+      if (m.stats.fanInsignias && typeof m.stats.fanInsignias === 'object') INSIGNIAS = m.stats.fanInsignias;
       if (m.stats.sampleImgs) {
         const rosa = m.stats.sampleImgs.find(x => /^rose$/i.test(x.name));
         muestras = rosa ? [rosa] : m.stats.sampleImgs;
@@ -145,7 +182,8 @@
       const g = m.event.gift;
       if ((Number(g.coins) || 0) * (Number(g.count) || 1) >= (Number(CFG.destMin) || 1)) agregar({ kind: 'gift', user: m.event.user, gift: g });
     }
-    if (m.type === 'fan-level') agregar({ kind: 'level', level: m.level, user: m.user });
+    if (m.type === 'fan-insignias' && m.mapa && typeof m.mapa === 'object') INSIGNIAS = m.mapa;
+    if (m.type === 'fan-level') agregar({ kind: 'level', level: m.level, user: m.user, insignia: m.insignia || null });
   }, 'destacados');
   if (DEMO) setTimeout(demo, 800);
 </script>
