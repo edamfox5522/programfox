@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>ProgramFox - Reinos al Ataque</title>
+<style>
+  /* Overlays de Reinos al Ataque. En el enlace:
+       ?w=tablero    todo el ejército en cuadritos: seguir, taps, monedas, tropas y monstruos
+       ?w=reinos     qué países tiene cada reino
+       ?w=lista      todos juntos (se acomoda solo a lo ancho o a lo alto)
+       ?w=carrusel   uno por uno, grande (&t=4 segundos cada uno)
+       &todo=1       también las tropas y los cañones
+     Los precios y los regalos salen de ProgramFox: si los cambias allá, cambian aquí. */
+  @font-face { font-family: 'Cinzel'; font-weight: 900; src: url('fuentes/cinzel-latin-900-normal.woff2') format('woff2'); font-display: block; }
+  @font-face { font-family: 'Bar'; font-weight: 700; src: url('fuentes/barlow-condensed-latin-700-normal.woff2') format('woff2'); font-display: block; unicode-range: U+0000-00FF, U+2000-206F; }
+  @font-face { font-family: 'Bar'; font-weight: 700; src: url('fuentes/barlow-condensed-latin-ext-700-normal.woff2') format('woff2'); font-display: block; unicode-range: U+0100-02FF; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: transparent; }
+  body { font-family: 'Bar', 'Arial Narrow', sans-serif; font-weight: 700; color: #fff; }
+  #caja { position: absolute; left: 50%; top: 50%; width: calc(var(--col, 4) * 264px + 6px); display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; padding: 8px 0; transform-origin: center; }
+  /* ---- ficha: escudo de piedra oscura con marco de oro; el monstruo se sale por arriba ---- */
+  .f { position: relative; width: 250px; height: 312px; animation: entra .6s cubic-bezier(.2, 1.5, .4, 1) both; animation-delay: calc(var(--i) * 70ms); }
+  .m { position: absolute; left: 0; right: 0; top: 46px; bottom: 0; border-radius: 20px 20px 34px 34px; overflow: hidden;
+       background: radial-gradient(150px 120px at 50% 34%, var(--l, #b5522a), transparent 74%), linear-gradient(180deg, #33241a, #140d09 72%); border: 4px solid #d9a441; box-shadow: inset 0 0 0 3px #1c120a, inset 0 -30px 40px rgba(0, 0, 0, .55), 0 7px 18px rgba(0, 0, 0, .55); }
+  .m::after { content: ''; position: absolute; inset: -40% -60%; background: linear-gradient(112deg, transparent 45%, rgba(255, 236, 190, .26) 50%, transparent 55%); transform: translateX(-60%); animation: brillo 7s ease-in-out infinite; animation-delay: calc(var(--i) * .55s); }
+  .b { position: absolute; left: 50%; top: -4px; width: 228px; height: 214px; object-fit: contain; object-position: 50% 100%; transform: translateX(-50%); transform-origin: 50% 100%; filter: drop-shadow(0 8px 7px rgba(0, 0, 0, .6)); animation: vive 4.2s ease-in-out infinite; animation-delay: calc(var(--i) * -.7s); }
+  .n { position: absolute; left: -40px; right: -40px; top: 214px; height: 32px; display: grid; place-items: center; font: 900 21px/1 'Cinzel', serif; letter-spacing: .01em; white-space: nowrap; color: #ffe7b8; text-shadow: 0 2px 0 #000, 0 0 9px #000, 0 0 3px #000; }
+  .p { position: absolute; left: 50%; bottom: 9px; transform: translateX(-50%); display: flex; align-items: center; gap: 7px; height: 52px; padding: 0 16px 0 58px; border-radius: 27px; background: linear-gradient(180deg, #fff3d0, #f0bd62); border: 3px solid #5a3510; color: #2b1503; font-size: 34px; line-height: 1; white-space: nowrap; }
+  .p img { position: absolute; left: -10px; top: 50%; width: 66px; height: 66px; object-fit: contain; transform: translateY(-50%); filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .5)); animation: regalo 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.4s); }
+  .p i { width: 25px; height: 25px; border-radius: 50%; background: radial-gradient(circle at 36% 30%, #fff6c4, #ffc93c 46%, #d98a10); border: 2px solid #8a4e08; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .45); }
+  .x { position: absolute; right: 12px; top: 60px; padding: 3px 9px; border-radius: 9px; background: #a51825; border: 2px solid #ffd58a; font-size: 22px; line-height: 1; }
+  /* carrusel */
+  body.uno #caja { display: block; padding: 0; width: 250px; height: 340px; } body.uno .f { position: absolute; left: 0; top: 0; } body.uno .f.va { animation: sale .45s ease-in forwards; }
+  #pun { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; justify-content: center; gap: 7px; } #pun b { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .45); box-shadow: 0 0 3px #000; transition: .3s; } #pun b.on { background: #ffc93c; transform: scale(1.35); }
+  /* ---- tablero: cuadritos de bronce, el guerrero se sale por arriba y abajo va la placa ---- */
+  body.tab #caja { width: calc(var(--col, 5) * 164px + 8px); gap: 10px 12px; } #tt { flex: 0 0 100%; display: flex; justify-content: center; } #tt b { position: relative; white-space: nowrap; padding: 7px 30px 9px; font: 900 32px/1 'Cinzel', serif; letter-spacing: .10em; color: #ffd98a; background: linear-gradient(180deg, #3a271b, #150d08); border: 3px solid #d9a441; clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 16px 100%, 0 50%); text-shadow: 0 2px 0 #000; }
+  .t { position: relative; width: 152px; height: 172px; animation: entra .5s cubic-bezier(.2, 1.5, .4, 1) both; animation-delay: calc(var(--i) * 45ms); }
+  .t .m { top: 22px; bottom: 26px; border-width: 3px; border-radius: 16px 16px 6px 6px; background: radial-gradient(96px 78px at 50% 40%, var(--l), transparent 76%), linear-gradient(180deg, #33241a, #140d09 76%); } .t .b { top: 0; width: 146px; height: 142px; }
+  .t .pl { position: absolute; left: -2px; right: -2px; bottom: 0; height: 46px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 33px; line-height: 1; color: #fff; white-space: nowrap; background: linear-gradient(180deg, #4a3424, #1a100a); border: 3px solid #d9a441; clip-path: polygon(0 0, 100% 0, 100% 62%, 92% 100%, 8% 100%, 0 62%); text-shadow: 0 2px 2px #000; }
+  .t .pl em { font-style: normal; color: #ffcf5c; } .t .pl small { font-size: 21px; color: #ffe9c4; } .t .ic { position: absolute; left: -6px; top: 6px; width: 46px; height: 46px; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .7)); } .t .x { right: -4px; top: 16px; font-size: 20px; }
+  /* ---- los dos reinos ---- */
+  body.rei #caja { width: var(--an, 1180px); gap: 0; align-items: stretch; } .r { width: 540px; padding: 0 0 18px; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, var(--c1), var(--c2)); border: 5px solid #d9a441; box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .5), 0 8px 18px rgba(0, 0, 0, .5); animation: entra .6s ease both; } .r h2 { font: 900 46px/1 'Cinzel', serif; text-align: center; padding: 16px 0 13px; color: #ffe7b8; text-shadow: 0 3px 0 #000; background: rgba(0, 0, 0, .3); border-bottom: 3px solid #d9a441; margin-bottom: 14px; }
+  .g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; padding: 0 14px; } .p1 { display: flex; align-items: center; gap: 8px; min-width: 0; height: 44px; padding: 0 8px 0 5px; border-radius: 9px; background: rgba(0, 0, 0, .42); } .p1 img { width: 48px; height: 33px; object-fit: cover; border-radius: 4px; border: 2px solid #fff; flex: none; } .p1 { overflow: hidden; } .p1 span { flex: none; font-size: 24px; line-height: 1; white-space: nowrap; transform-origin: 0 50%; }
+  .vs { width: 100px; display: grid; place-items: center; font: 900 58px/1 'Cinzel', serif; color: #ffcf5c; text-shadow: 0 4px 0 #3a180a, 0 0 18px #000; } body.rei.alto .vs { width: 100%; height: 78px; }
+  @keyframes entra { from { opacity: 0; transform: translateY(34px) scale(.7); } }
+  @keyframes sale { to { opacity: 0; transform: translateX(-90px) scale(.8); } }
+  @keyframes vive { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.045, 1.06); } }
+  @keyframes regalo { 0%, 100% { transform: translateY(-50%) rotate(-5deg); } 50% { transform: translateY(-58%) rotate(6deg) scale(1.06); } }
+  @keyframes brillo { 0%, 60% { transform: translateX(-60%); } 88%, 100% { transform: translateX(60%); } }
+</style>
+</head>
+<body>
+<div id="caja"></div>
+<script src="pf-config.js"></script>
+<script src="supabase.js"></script>
+<script src="pf-conexion.js"></script>
+<script>
+  const q = new URLSearchParams(location.search), UNO = q.get('w') === 'carrusel', TAB = q.get('w') === 'tablero', REI = q.get('w') === 'reinos', TODO = q.get('todo') === '1', T = Math.max(2, Number(q.get('t')) || 4) * 1000;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const BESTIAS = { lobos: '#6f86a8', oso: '#b06a32', mamut: '#a5683c', condor: '#5f87b5', escorpion: '#8f4a24', minotauro: '#b03a22', fenix: '#ff7a1c' }, TROPAS = { arqueros: '#a03028', caballeria: '#8a5a34', caballeros: '#8a7a68', trabuquetes: '#c2602a' };
+  const caja = document.getElementById('caja'); let datos = [], firma = '', idx = 0, reloj = 0;
+  if (UNO) document.body.classList.add('uno'); if (TAB) document.body.classList.add('tab'); if (REI) document.body.classList.add('rei');
+  let basicos = null, paises = [[], []];
+  const IC = { moneda: '<svg class="ic" viewBox="0 0 46 46"><circle cx="23" cy="23" r="20" fill="#e09a1a" stroke="#7a4407" stroke-width="3"/><circle cx="23" cy="23" r="14.5" fill="#ffd255" stroke="#fff0b0" stroke-width="2"/><path d="M23 13l3.1 6.4 7 .9-5.1 4.9 1.3 7L23 28.8l-6.3 3.4 1.3-7-5.1-4.9 7-.9z" fill="#b9700d"/></svg>', taps: '<svg class="ic" viewBox="0 0 46 46"><path d="M23 40C9 30 4 23 4 15.500A10 10 0 0 1 23 11a10 10 0 0 1 19 4.500C42 23 37 30 23 40z" fill="#ff3b5c" stroke="#fff" stroke-width="3"/></svg>', seguir: '<svg class="ic" viewBox="0 0 46 46"><circle cx="19" cy="15" r="8.500" fill="#4db4ff" stroke="#fff" stroke-width="3"/><path d="M4 40c0-10 6-15 15-15s15 5 15 15z" fill="#4db4ff" stroke="#fff" stroke-width="3"/><path d="M36 9v14M29 16h14" stroke="#fff" stroke-width="7"/><path d="M36 10v12M30 16h12" stroke="#22b455" stroke-width="4"/></svg>' };
+  const corto = (n) => (n >= 1e4 ? num(Math.round(n / 1000)) + 'K' : num(n));
+  const cuadro = (id, ic, pl, i, x = 1) => `<div class="t" style="--i:${i};--l:${BESTIAS[id] || TROPAS[id] || '#a5402e'}"><div class="m"></div><img class="b" src="reinos-img/${id}.webp" alt="">${IC[ic]}${x > 1 ? `<div class="x">×${Number(x)}</div>` : ''}<div class="pl"><span>${pl}</span></div></div>`;
+  function tablero() {
+    const l = [], b = basicos; if (b) { if (b.seguir > 0) l.push(['soldado', 'seguir', `<em>+${corto(b.seguir)}</em>`]); if (b.likes > 0 && b.soldadosLikes > 0) l.push(['soldado', 'taps', `${corto(b.likes)} <small>=</small> <em>+${corto(b.soldadosLikes)}</em>`]); if (b.moneda > 0) l.push(['soldado', 'moneda', `1 <small>=</small> <em>+${String(b.moneda).replace('.', ',')}</em>`]); }
+    for (const d of datos) l.push([d.id, 'moneda', corto(d.desde || d.monedas) + '+', d.veces]); caja.innerHTML = '<div id="tt"><b>EL EJÉRCITO</b></div>' + l.map((q, i) => cuadro(q[0], q[1], q[2], i, q[3])).join(''); caja.querySelectorAll('.pl span').forEach(s => { const k = Math.min(1, 128 / s.offsetWidth); if (k < 1) { s.style.display = 'inline-block'; s.style.transform = `scale(${k})`; } }); cuantos = l.length; ajustar();
+  }
+  let cuantos = 0; const NOM = (() => { try { return new Intl.DisplayNames('es', { type: 'region' }); } catch (_) { return null; } })(), nombre = (a) => ({ do: 'R. Dominicana', us: 'EE. UU.', gq: 'Guinea Ec.', gb: 'R. Unido', kr: 'Corea' }[a] || (NOM ? NOM.of(a.toUpperCase()) : a.toUpperCase()));
+  function reinos() {
+    caja.innerHTML = [['REINO ROJO', '#8f1720', '#3a090d'], ['REINO AZUL', '#1c479f', '#0a1a40']].map(([n, a, b], i) => `<div class="r" style="--c1:${a};--c2:${b}"><h2>${n}</h2><div class="g">${(paises[i] || []).map(c => `<div class="p1"><img src="https://flagcdn.com/w80/${c}.png" alt=""><span>${esc(nombre(c))}</span></div>`).join('')}</div></div>`).join('<div class="vs">VS</div>'); caja.querySelectorAll('.p1 span').forEach(s => { const k = Math.min(1, 96 / s.offsetWidth); if (k < 1) s.style.transform = `scaleX(${k})`; }); ajustar();
+  }
+  const num = (n) => Number(n || 0).toLocaleString('es', { useGrouping: 'always' });
+  function ficha(d, i) {
+    const g = d.regalo && /^https:\/\//.test(d.regalo.image || '') ? d.regalo.image : 'reinos-img/regalo.svg';
+    return `<div class="f" style="--i:${i};--l:${BESTIAS[d.id] || TROPAS[d.id]}"><div class="m"></div><img class="b" src="reinos-img/${d.id}.webp" alt=""><div class="n"><span>${esc(d.n)}</span></div>${d.veces > 1 ? `<div class="x">×${Number(d.veces)}</div>` : ''}<div class="p"><img src="${esc(g)}" referrerpolicy="no-referrer" alt="" data-g>${num(d.monedas)}<i></i></div></div>`;
+  }
+  function arreglar(o) {   // nombre que no cabe se encoge · regalo sin imagen = caja de regalo
+    o.querySelectorAll('.n span').forEach(s => { const k = Math.min(1, 218 / s.scrollWidth); if (k < 1) { s.style.display = 'inline-block'; s.style.transform = `scale(${k})`; } });
+    o.querySelectorAll('[data-g]').forEach(im => { im.onerror = () => { im.onerror = null; im.src = 'reinos-img/regalo.svg'; }; });
+  }
+  function ajustar() {   // escoge cuántas columnas hacen las fichas más grandes
+    const W = innerWidth, H = innerHeight; if (REI) { const al = W / H < 1.5; document.body.classList.toggle('alto', al); caja.style.setProperty('--an', al ? '540px' : '1180px'); caja.style.transform = 'translate(-50%, -50%)'; const k = Math.min(W / ((al ? 540 : 1180) + 14), H / (caja.offsetHeight + 14)); caja.style.transform = `translate(-50%, -50%) scale(${k})`; return; }
+    if (TAB) { let m = 0, col = 1; const n = cuantos || 1; for (let c = 1; c <= n; c++) { const f = Math.ceil(n / c), k = Math.min(W / (c * 164 + 22), H / (f * 182 + 84)); if (k > m + .0001) { m = k; col = c; } } caja.style.setProperty('--col', col); caja.style.transform = `translate(-50%, -50%) scale(${Math.min(m, H / (caja.offsetHeight + 14))})`; return; }
+    if (UNO) { caja.style.transform = `translate(-50%, -50%) scale(${Math.min(W / 262, H / 350)})`; return; }
+    const n = datos.length || 1; let m = 0, col = 1; for (let c = 1; c <= n; c++) { const f = Math.ceil(n / c), k = Math.min(W / (c * 264 + 10), H / (f * 326 + 10)); if (k > m) { m = k; col = c; } } caja.style.setProperty('--col', col); caja.style.transform = `translate(-50%, -50%) scale(${m})`;
+  }
+  function pintar() {
+    if (TAB) return tablero(); if (REI) return reinos();
+    if (!UNO) { caja.innerHTML = datos.map(ficha).join(''); arreglar(caja); ajustar(); return; }
+    clearInterval(reloj); idx = 0; caja.innerHTML = '<div id="pun"></div>'; const pasa = () => { if (!datos.length) return; caja.querySelectorAll('.f').forEach(f => { f.classList.add('va'); setTimeout(() => f.remove(), 460); }); const t = document.createElement('template'); t.innerHTML = ficha(datos[idx % datos.length], 0); const f = t.content.firstElementChild; caja.insertBefore(f, document.getElementById('pun')); arreglar(f); document.getElementById('pun').innerHTML = datos.map((_, i) => `<b class="${i === idx % datos.length ? 'on' : ''}"></b>`).join(''); idx++; }; pasa(); reloj = setInterval(pasa, T); ajustar();
+  }
+  addEventListener('resize', ajustar);
+  pfConnect((m) => {
+    if (m.type !== 'monstruos' || !m.monstruos) return; const l = (m.monstruos.items || []).filter(d => BESTIAS[d.id] || ((TODO || TAB) && TROPAS[d.id])).slice(0, 24), f = JSON.stringify(REI ? m.monstruos.paises : [l, TAB ? m.monstruos.basicos : 0]); if (f === firma) return; firma = f; datos = l; basicos = m.monstruos.basicos || null; paises = (m.monstruos.paises || [[], []]).map(p => (p || []).filter(a => /^[a-z]{2}$/.test(a))); pintar();
+  }, 'monstruos');
+  Promise.all([document.fonts.load("900 21px Cinzel"), document.fonts.load("700 34px Bar")]).catch(() => {}).then(() => { if (datos.length || firma) pintar(); });
+</script>
+</body>
+</html>
